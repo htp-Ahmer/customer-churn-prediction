@@ -329,6 +329,7 @@ def render_prediction(bundle: dict) -> None:
             "Tenure (months)", min_value=0, max_value=72, value=12,
             help="How many months the customer has ALREADY stayed with the company (the past).",
         )
+        col1.caption("Tenure is the time already stayed; contract is the promise ahead.")
         monthly = col2.number_input(
             "Monthly charges ($)", min_value=0.0, max_value=200.0, value=70.0, step=1.0,
             help="How much the customer pays every month.",
@@ -339,8 +340,7 @@ def render_prediction(bundle: dict) -> None:
         )
         col1.caption(
             "Month-to-month: no promise, can leave any month. "
-            "One year / Two year: promised to stay that long, so they leave less often. "
-            "Tenure is the time already stayed; contract is the promise ahead."
+            "One year / Two year: promised to stay that long, so they leave less often."
         )
         internet = col2.selectbox(
             "Internet service", ["DSL", "Fiber optic", "No"],

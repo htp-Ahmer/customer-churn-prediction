@@ -323,54 +323,74 @@ def render_prediction(bundle: dict) -> None:
         f"{bundle['model_name']} pipeline."
     )
     with st.form("prediction_form"):
-        st.subheader("Customer profile")
-        top = st.columns(4)
-        tenure = top[0].number_input("Tenure (months)", min_value=0, max_value=72, value=12)
-        monthly = top[1].number_input(
-            "Monthly charges ($)", min_value=0.0, max_value=200.0, value=70.0, step=1.0
+        st.subheader("Customer details")
+        col1, col2 = st.columns(2)
+        tenure = col1.number_input(
+            "Tenure (months)", min_value=0, max_value=72, value=12,
+            help="How many months the customer has ALREADY stayed with the company (the past).",
         )
-        total = top[2].number_input(
-            "Total charges ($)", min_value=0.0, max_value=10000.0, value=840.0, step=25.0
+        monthly = col2.number_input(
+            "Monthly charges ($)", min_value=0.0, max_value=200.0, value=70.0, step=1.0,
+            help="How much the customer pays every month.",
         )
-        senior = top[3].selectbox("Senior citizen", [0, 1], format_func=lambda x: "Yes" if x else "No")
-
-        values = {
-            "tenure": tenure,
-            "MonthlyCharges": monthly,
-            "TotalCharges": total,
-            "SeniorCitizen": senior,
-        }
-        form_cols = st.columns(3)
-        option_labels = {
-            "gender": ("Gender", ["Female", "Male"]),
-            "Partner": ("Partner", ["No", "Yes"]),
-            "Dependents": ("Dependents", ["No", "Yes"]),
-            "PhoneService": ("Phone service", ["No", "Yes"]),
-            "MultipleLines": ("Multiple lines", ["No", "No phone service", "Yes"]),
-            "InternetService": ("Internet service", ["DSL", "Fiber optic", "No"]),
-            "OnlineSecurity": ("Online security", ["No", "No internet service", "Yes"]),
-            "OnlineBackup": ("Online backup", ["No", "No internet service", "Yes"]),
-            "DeviceProtection": ("Device protection", ["No", "No internet service", "Yes"]),
-            "TechSupport": ("Tech support", ["No", "No internet service", "Yes"]),
-            "StreamingTV": ("Streaming TV", ["No", "No internet service", "Yes"]),
-            "StreamingMovies": ("Streaming movies", ["No", "No internet service", "Yes"]),
-            "Contract": ("Contract", ["Month-to-month", "One year", "Two year"]),
-            "PaperlessBilling": ("Paperless billing", ["No", "Yes"]),
-            "PaymentMethod": (
-                "Payment method",
-                [
-                    "Bank transfer (automatic)",
-                    "Credit card (automatic)",
-                    "Electronic check",
-                    "Mailed check",
-                ],
-            ),
-        }
-        for index, column in enumerate(CATEGORICAL_FEATURES):
-            label, options = option_labels[column]
-            values[column] = form_cols[index % 3].selectbox(label, options, key=f"input_{column}")
-
+        contract = col1.selectbox(
+            "Contract", ["Month-to-month", "One year", "Two year"],
+            help="The promise the customer made about how long they will stay (the future).",
+        )
+        col1.caption(
+            "Month-to-month: no promise, can leave any month. "
+            "One year / Two year: promised to stay that long, so they leave less often. "
+            "Tenure is the time already stayed; contract is the promise ahead."
+        )
+        internet = col2.selectbox(
+            "Internet service", ["DSL", "Fiber optic", "No"],
+            help="The type of internet the customer uses.",
+        )
+        col2.caption(
+            "DSL: internet through a normal telephone line (slower, cheaper). "
+            "Fiber optic: faster internet through light cables (costs more). "
+            "No: the customer has no internet."
+        )
+        payment = col1.selectbox(
+            "Payment method",
+            [
+                "Bank transfer (automatic)",
+                "Credit card (automatic)",
+                "Electronic check",
+                "Mailed check",
+            ],
+            help="How the customer pays the bill.",
+        )
         submitted = st.form_submit_button("Predict churn", type="primary")
+
+    # Options removed from the page are filled with the most common value in the data.
+    values = {
+        "tenure": tenure,
+        "MonthlyCharges": monthly,
+        "TotalCharges": tenure * monthly,  # calculated automatically
+        "SeniorCitizen": 0,
+        "gender": "Male",
+        "Partner": "No",
+        "Dependents": "No",
+        "PhoneService": "Yes",
+        "MultipleLines": "No",
+        "InternetService": internet,
+        "OnlineSecurity": "No",
+        "OnlineBackup": "No",
+        "DeviceProtection": "No",
+        "TechSupport": "No",
+        "StreamingTV": "No",
+        "StreamingMovies": "No",
+        "Contract": contract,
+        "PaperlessBilling": "Yes",
+        "PaymentMethod": payment,
+    }
+    if internet == "No":
+        for column in [
+            "OnlineSecurity", "OnlineBackup", "DeviceProtection",
+            "TechSupport", "StreamingTV", "StreamingMovies",
+        ]:
+            values[column] = "No internet service"
 
     if submitted:
         model = bundle["model"]
